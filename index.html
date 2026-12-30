@@ -116,6 +116,7 @@ textarea{resize:vertical;min-height:110px;display:block}
 .saver{margin-top:18px;padding:10px 16px;border:2px dashed var(--ol);border-radius:16px;background:var(--panel)}.saver .msg:empty{display:none}.saver .msg{margin:8px 0 2px}
 .svbig{margin:2px 0 6px;font-size:32px;font-weight:700;letter-spacing:.08em;user-select:all}
 #svform{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:12px}#svform[hidden]{display:none}#svform label{flex:0 1 300px}
+#stds{margin:40px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13px;line-height:1.55;color:var(--muted)}#stds b{color:var(--ink)}
 /* choice projects */
 .seg{border-radius:28px}
 .kpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:6px}
@@ -245,6 +246,7 @@ details.ex{margin-top:12px;background:var(--n0);border-radius:12px;padding:0 14p
   </div>
 </section>
 
+<p id="stds" hidden></p>
 <section id="teacher" hidden>
 <div class="paper empty" id="tlock" style="margin-top:28px"><h2>Teacher sign-in</h2><p id="lockmsg" aria-live="polite">Checking…</p><p><button type="button" class="btn primary" id="gin" hidden>Sign in with Google</button></p></div>
 <div id="tbody" hidden>
@@ -331,7 +333,7 @@ function draw(){
 }
 function ride(j){
   cancelAnimationFrame(raf);const n=shown.length,top=Math.max(f(shown[0],0),1);
-  const say=(t,c)=>{$('tmsg').textContent=t;$('tmsg').className='msg '+c},stop=()=>{if(j.pass)say('What a ride! Every rule passed.','ok');else say(`${j.rules.filter(r=>!r.p).length} to fix. Read the hints, change your numbers and test again.`,'no')};
+  const say=(t,c)=>{$('tmsg').textContent=t;$('tmsg').className='msg '+c},stop=()=>{const every=j.pass&&j.right===j.cells&&j.tp.every(Boolean);if(every&&!calm())confetti();if(j.pass)say(every?'What a ride! Everything is right.':'What a ride! Every rule passed. Your tables or turning points still need work.','ok');else say(`${j.rules.filter(r=>!r.p).length} to fix. Read the hints, change your numbers and test again.`,'no')};
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){car={x:0,i:0};draw();stop();return}
   let x=0,i=0,last=0;say('Riding…','');
   const go=t=>{const dt=last?Math.min(.05,(t-last)/1000):0;last=t;const q=shown[i],m=2*q[0]*x+q[1];x+=dt*(.9+Math.sqrt(Math.max(0,top-f(q,x)))*.55)/Math.sqrt(1+m*m/90);
@@ -747,10 +749,12 @@ function sceneHS(s,r){const t=HT[s.th],col=`var(${COL[s.o.color]||'--s0'})`,H=hs
   const q=x-Math.floor(x);if(x>=1&&q<.75&&!r.end)o+=`<text x="668" y="${340-q*60}" text-anchor="start" style="font-size:20px;font-weight:700;fill:var(--ok)">+${usd(H.p)}</text>`}
  return o}
 function hsGraph(s,r){const H=hsN(s);if(!(H.p>0&&H.m>=0&&H.S>=0))return'<p class="hint">Your cost and money-in lines show up here once Part 1 has numbers.</p>';
- const xm=H.at,ym=Math.max(H.p*xm,H.m*xm+H.S,1),X=v=>40+v/xm*250,Y=v=>196-v/ym*180,x=r?r.p*xm:0,ln=(m,b,c,e)=>`M${X(0)} ${Y(b).toFixed(1)}L${X(e).toFixed(1)} ${Y(m*e+b).toFixed(1)}" stroke="var(${c})" stroke-width="4" fill="none"/>`,be=H.S/(H.p-H.m);
- let o='';for(let i=0;i<=4;i++)o+=`<path d="M${X(xm*i/4)} 16V196M40 ${16+45*i}H290" stroke="var(--line)"/>`+TX(X(xm*i/4),214,Math.round(xm*i/4))+TX(35,201-45*i,Math.round(ym*i/4),'end','style="font-size:12px"');
- if(r)o+=`<path d="${ln(H.m,H.S,'--s1',x)}<path d="${ln(H.p,0,'--s0',x)}`+(be>0&&x>=be?`<circle cx="${X(be)}" cy="${Y(H.p*be)}" r="7" fill="var(--n3)" stroke="var(--ink)" stroke-width="2.5"/>`:'');
- return`<svg class="fig" viewBox="0 0 300 222" width="100%" role="img" aria-label="Graph of total cost and money in">${o}</svg><p class="hint" style="margin:2px 0 0"><b style="color:var(--s0)">Money in</b> and <b style="color:var(--s1)">total cost</b> for each one sold</p>`}
+ const an=s.a[s.ver]||{},tb=HS[s.ver].tb,pts=tb.flatMap((x,i)=>[[x,lnum(an['tc'+i]),'--s1'],[x,lnum(an['te'+i]),'--s0']]).filter(q=>Number.isFinite(q[1])),bk=[lnum(an.bx),lnum(an.by)],hasB=bk.every(Number.isFinite),top=Math.max(H.p*H.at,H.m*H.at+H.S,1),fit=y=>y<=top*1.6;
+ const xm=H.at,ym=Math.ceil(Math.max(top,...pts.filter(q=>fit(q[1])).map(q=>q[1]),hasB&&bk[0]<=xm&&fit(bk[1])?bk[1]:0)/40)*40,off=pts.filter(q=>q[1]>ym).length+(hasB&&(bk[0]>xm||bk[1]>ym)?1:0),X=v=>40+v/xm*250,Y=v=>196-v/ym*180,x=r?r.p*xm:0,ln=(m,b,c,e)=>`M${X(0)} ${Y(b).toFixed(1)}L${X(e).toFixed(1)} ${Y(m*e+b).toFixed(1)}" stroke="var(${c})" stroke-width="4" fill="none"/>`,be=H.S/(H.p-H.m);
+ let o='';for(let i=0;i<=4;i++)o+=`<path d="M${X(xm*i/4)} 16V196M40 ${16+45*i}H290" stroke="var(--line)"/>`+TX(X(xm*i/4),214,Math.round(xm*i/4))+TX(30,201-45*i,Math.round(ym*i/4),'end','style="font-size:12px"');
+ if(r)o+=`<path d="${ln(H.m,H.S,'--s1',x)}<path d="${ln(H.p,0,'--s0',x)}`+(be>0&&x>=be?`<circle cx="${X(be)}" cy="${Y(H.p*be)}" r="10" fill="var(--n3)" stroke="var(--ink)" stroke-width="2.5"/>`:'');
+ pts.forEach(([x,y,c])=>{if(y<=ym)o+=`<circle cx="${X(x)}" cy="${Y(y)}" r="4.5" fill="var(--panel)" stroke="var(${c})" stroke-width="3"/>`});if(hasB&&bk[0]<=xm&&bk[1]<=ym)o+=`<path d="M${X(bk[0])} ${Y(bk[1])-6}l6 6-6 6-6-6z" fill="var(--ink)"/>`;
+ return`<svg class="fig" viewBox="0 0 300 222" width="100%" role="img" aria-label="Graph of total cost and money in">${o}</svg><p class="hint" style="margin:2px 0 0"><b style="color:var(--s0)">Money in</b> and <b style="color:var(--s1)">total cost</b> for each one sold.${pts.length?' Dots are your table values. They should land on the lines.':''}${hasB?' The black diamond is your break-even answer. It should land where the lines cross.':''}${off?` ${off===1?'One of your points is':off+' of your points are'} too big to fit on this graph.`:''}</p>`}
 const SCENE={blueprint:sceneBP,pythag:scenePY,hustle:sceneHS};
 const pyMsg=(s,i)=>{const g=pyGeo(s)[i];return i===1||i===3?(g.long?'It’s too close, so it sticks out past the end.':'It’s too far away, so it doesn’t reach.'):g.long?'It’s longer than it needs to be.':'It stops short.'};
 function lside(){const s=L[lk],r=lrun,j=laudit(s);let o;
@@ -919,10 +923,15 @@ function drawP(){[['period',S,'period',keep],['rhour',R,'hour',rkeep]].forEach((
 const popts=()=>'<option value="">Choose</option>'+pers.map(x=>`<option>${esc(x)}</option>`).join('');
 try{const v=JSON.parse(localStorage.getItem('labs-show'));if(v){shows=pickShow(v);const c=cleanP(v.periods);if(c.length)pers=c}}catch(e){}
 const HEAD={coaster:['Coaster Lab','Connect three parabolas. Then take the ride.'],trip:['Road Trip','Five cities, one budget. Enter your numbers and hit the road.'],teacher:['Teacher view','See what students turned in and choose what they can open.'],...Object.fromEntries(LK.map(k=>[k,[LAB[k].n,LAB[k].sub]]))};
+const STD={coaster:['<b>HSF-IF.C.7a</b> Graph quadratic functions and show their highest and lowest points','<b>HSF-BF.B.3</b> See how adding a number to a function moves its graph'],
+trip:['<b>7.RP.A.1</b> Compute unit rates','<b>7.RP.A.2</b> Represent proportional relationships','<b>7.RP.A.3</b> Solve multistep ratio problems','<b>7.G.A.1</b> Find actual lengths from a scale drawing','<b>7.EE.B.3</b> Solve multistep real-life problems'],
+blueprint:['<b>7.G.A.1</b> Solve problems with scale drawings','<b>8.G.A.5</b> Use angle facts for triangles and parallel lines','Builds toward <b>8.G.A.4</b> Understand similar figures'],
+pythag:['<b>8.G.B.7</b> Use the Pythagorean Theorem to find missing side lengths','<b>8.G.B.8</b> Find the distance between two points on a grid','Builds toward <b>8.G.B.6</b> Explain the Pythagorean Theorem and its converse'],
+hustle:['<b>8.EE.C.8</b> Solve pairs of linear equations','<b>HSA-CED.A.2</b> Write and graph equations in two variables','<b>HSA-REI.C.6</b> Solve systems of linear equations']};
 const HL=n=>`<b>How the 20 points work:</b> five rubric rows, 4 points each. The site checks ${n} answers and suggests the Accuracy score: 4 if all are right, 3 for 85% or more, 2 for 70%, 1 below that. You score the other four. Students can check and fix answers, so each card also shows how many were right on the first check.`;
 const HOW={coaster:'<b>How the 20 points work:</b> track rules 9 (each join counts 2, the other five count 1), value tables 5, turning points 2, pitch 4. You score the pitch. Everything else is automatic.',trip:'<b>How the 16 points work:</b> your four rubric rows, 4 points each. The site checks 25 numbers and suggests the Mathematical errors score: 4 for 90% or more, 3 for 85%, 2 for 75%, 1 below that. You score the other three from the paper.',...Object.fromEntries(LK.map(k=>[k,HL(laudit(lnew(k)).c.length)]))};
 function nav(){const t=cur==='teacher';if(!t){if(only)cur=only;else if(!shows[cur])cur=KINDS.find(k=>shows[k])||''}
-  KINDS.forEach(k=>{$(TAB[k]).hidden=!shows[k];$('sh-'+k).checked=shows[k]});$('nav').hidden=!!only&&!t;$('closed').hidden=t||!!cur;$('student').hidden=cur!=='coaster';$('trip').hidden=cur!=='trip';$('lab').hidden=!isLab(cur);$('teacher').hidden=!t;
+  KINDS.forEach(k=>{$(TAB[k]).hidden=!shows[k];$('sh-'+k).checked=shows[k]});$('nav').hidden=!!only&&!t;$('closed').hidden=t||!!cur;$('student').hidden=cur!=='coaster';$('trip').hidden=cur!=='trip';$('lab').hidden=!isLab(cur);$('teacher').hidden=!t;$('stds').hidden=!STD[cur];if(STD[cur])$('stds').innerHTML='Math standards: '+STD[cur].join('. ')+'.';
   for(const k in TAB)$(TAB[k]).setAttribute('aria-pressed',cur===k);const h=HEAD[cur]||['Math projects',''];$('h1').textContent=h[0];$('subt').textContent=h[1];
   if(cur==='coaster')draw();if(cur==='trip')drawMap();if(isLab(cur))lab(cur);else if(lrun&&!lrun.end)lstop();saver();if(KINDS.includes(cur))checkBack(cur)}
 function tab(k){cur=k;nav();if(k==='teacher')loadLive()}
