@@ -111,6 +111,9 @@ textarea{resize:vertical;min-height:110px;display:block}
 .conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 .vis{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}.vis label{display:flex;gap:8px;align-items:center;font-weight:600;min-height:44px}.vis input{width:22px;height:22px;min-height:0;accent-color:var(--ok)}
 @media(max-width:560px){.leg{grid-template-columns:repeat(3,minmax(0,1fr))}.leg>:first-child{grid-column:1/-1}}
+.saver{margin-top:18px;padding:10px 16px;border:2px dashed var(--ol);border-radius:16px;background:var(--panel)}.saver .msg:empty{display:none}.saver .msg{margin:8px 0 2px}
+.svbig{margin:2px 0 6px;font-size:32px;font-weight:700;letter-spacing:.08em;user-select:all}
+#svform{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:12px}#svform[hidden]{display:none}#svform label{flex:0 1 300px}
 /* choice projects */
 .seg{border-radius:28px}
 .kpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:6px}
@@ -157,6 +160,13 @@ details.ex{margin-top:12px;background:var(--n0);border-radius:12px;padding:0 14p
   <div><p class="kicker">Mrs. Miranda’s Class</p><h1 id="h1">Coaster Lab</h1><p class="sub" id="subt">Connect three parabolas. Then take the ride.</p></div>
   <div class="seg" role="group" aria-label="View" id="nav"><button type="button" id="tabS" aria-pressed="true">Coaster Lab</button><button type="button" id="tabR" aria-pressed="false">Road Trip</button><button type="button" id="tab-blueprint" aria-pressed="false">Blueprint</button><button type="button" id="tab-pythag" aria-pressed="false">Adventure Park</button><button type="button" id="tab-hustle" aria-pressed="false">Side Hustle</button><button type="button" id="tabT" aria-pressed="false">Teacher</button></div>
 </header>
+<div class="saver" id="saver" hidden>
+  <div class="row"><b>Finishing on another device?</b><button type="button" class="btn" id="svsave">Save and get a code</button><button type="button" class="btn" id="svopen" aria-expanded="false">Open saved work</button></div>
+  <div id="svcode" hidden><p style="margin:12px 0 0">Your code for <span id="svname"></span>:</p><p class="svbig" id="svshow"></p><p class="hint" style="margin:0">Write it down or take a photo. On the other device, open this project, choose Open saved work and type the code.</p></div>
+  <div id="svlong" hidden><label class="f" style="margin-top:12px">Your saved work<textarea id="svtext" readonly style="font:13px/1.4 ui-monospace,Menlo,monospace;min-height:84px"></textarea></label><p class="row"><button type="button" class="btn" id="svcopy">Copy it</button></p></div>
+  <form id="svform" hidden><label class="f">Type or paste your code<input id="svin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345"></label><button class="btn primary">Open it</button></form>
+  <p class="msg" id="svmsg" aria-live="polite"></p>
+</div>
 
 <section id="student">
   <div class="who">
@@ -334,7 +344,7 @@ $('secs').addEventListener('input',e=>{const d=e.target.dataset,k=d.q?'q':d.y?'y
 $('bonus').onclick=()=>{if(S.secs.length>3)S.secs.pop();else S.secs.push({...blank(3),card:'own'});cancelAnimationFrame(raf);shown=null;car=null;S.tested='';boot();$('tmsg').textContent='';changed()};
 $('test').onclick=()=>{const j=judge(S);if(!j.all){$('tmsg').textContent='Give every section a number for a, b and c first.';$('tmsg').className='msg no';return}
   if(S.tested!==sig())S.tests++;S.tested=sig();shown=j.Q;car={x:0,i:0};rulesList(j);marks(true);changed();ride(j)};
-let rs=0;$('reset').onclick=e=>{const b=e.currentTarget;if(Date.now()-rs>4000){rs=Date.now();b.textContent='Tap again to erase';setTimeout(()=>b.textContent='Start over',4000);return}rs=0;b.textContent='Start over';cancelAnimationFrame(raf);S=fresh();shown=null;car=null;keep();boot();$('tmsg').textContent=$('smsg').textContent='';$('stale').textContent='';$('codebox').hidden=true};
+let rs=0;$('reset').onclick=e=>{const b=e.currentTarget;if(Date.now()-rs>4000){rs=Date.now();b.textContent='Tap again to erase';setTimeout(()=>b.textContent='Start over',4000);return}rs=0;b.textContent='Start over';cancelAnimationFrame(raf);S=fresh();forget('coaster');shown=null;car=null;keep();boot();$('tmsg').textContent=$('smsg').textContent='';$('stale').textContent='';$('codebox').hidden=true};
 const gRO=new ResizeObserver(draw);gRO.observe($('graph'));
 
 /* ---------- codes ---------- */
@@ -480,7 +490,7 @@ $('go').onclick=$('go2').onclick=startTrip;
 $('pause').onclick=()=>{if(!run)return;run.paused=!run.paused;$('pause').textContent=run.paused?'Keep driving':'Pause';if(!run.paused){run.last=0;rraf=requestAnimationFrame(tick)}};
 $('fast').onclick=()=>{if(!run)return;run.spd=run.spd>1?1:3;$('fast').textContent=run.spd>1?'Slow down':'Go faster';$('fast').setAttribute('aria-pressed',run.spd>1)};
 $('skip').onclick=()=>run&&arrive();
-let rr=0;$('rreset').onclick=e=>{const b=e.currentTarget;if(Date.now()-rr>4000){rr=Date.now();b.textContent='Tap again to erase';setTimeout(()=>b.textContent='Start over',4000);return}rr=0;b.textContent='Start over';stopRun();R=rnew();rkeep();calKey='';rboot();$('go').textContent=$('go2').textContent='Start the road trip';$('rcheck').innerHTML='';rsay('gmsg','');rsay('rsmsg','');$('rcodebox').hidden=true};
+let rr=0;$('rreset').onclick=e=>{const b=e.currentTarget;if(Date.now()-rr>4000){rr=Date.now();b.textContent='Tap again to erase';setTimeout(()=>b.textContent='Start over',4000);return}rr=0;b.textContent='Start over';stopRun();R=rnew();forget('trip');rkeep();calKey='';rboot();$('go').textContent=$('go2').textContent='Start the road trip';$('rcheck').innerHTML='';rsay('gmsg','');rsay('rsmsg','');$('rcodebox').hidden=true};
 function rboot(){drawForm();if(!run)$('cap').innerHTML='Where to first?<small>Pick five cities, then fill in your final numbers.</small>';dash(0,0,0);drawMap()}
 $('rsend').onclick=async()=>{
   if(!R.name.trim()||!R.hour)return rsay('rsmsg','Add your name and hour at the top.','no');
@@ -738,7 +748,7 @@ function lfin(){cancelAnimationFrame(lraf);const s=L[lk],r=lrun,j=laudit(s),bad=
  lsay('lmsg',`${j.right} of ${j.c.length} answers are right.`,bad.length?'no':'ok');$('lcheck').innerHTML=bad.length?`<ul class="chk">${bad.map(x=>`<li><b>${x.sec.split(':')[0]}: ${esc(x.t)}</b><small>${x.e?'This one is blank.':esc(x.h)}</small></li>`).join('')}</ul>`:'<p>Every answer is right. You’re ready to turn it in.</p>';if(!bad.length&&!calm())confetti()}
 $('lgo').onclick=$('lgo2').onclick=lgo;$('lskip').onclick=()=>lrun&&lfin();
 $('lpause').onclick=()=>{if(!lrun)return;lrun.paused=!lrun.paused;$('lpause').textContent=lrun.paused?'Keep going':'Pause';if(!lrun.paused){lrun.last=0;lraf=requestAnimationFrame(ltick)}};
-let lr=0;$('lreset').onclick=e=>{const b=e.currentTarget;if(Date.now()-lr>4000){lr=Date.now();b.textContent='Tap again to erase';setTimeout(()=>b.textContent='Start over',4000);return}lr=0;b.textContent='Start over';lstop();L[lk]=lnew(lk);lkeep();$('lpick').innerHTML='';lab(lk)};
+let lr=0;$('lreset').onclick=e=>{const b=e.currentTarget;if(Date.now()-lr>4000){lr=Date.now();b.textContent='Tap again to erase';setTimeout(()=>b.textContent='Start over',4000);return}lr=0;b.textContent='Start over';lstop();L[lk]=lnew(lk);forget(lk);lkeep();$('lpick').innerHTML='';lab(lk)};
 $('lsend').onclick=async()=>{const s=L[lk],say=(t,c)=>lsay('lsmsg',t,c);if(!s.name.trim()||!s.hour)return say('Add your name and hour at the top.','no');if(s.ran!==lsig(s)||!lrun||!lrun.end)return say(`Press “${LAB[lk].go}” first and watch to the end.`,'no');
  const j=laudit(s),left=[];if(j.right<j.c.length)left.push(`${j.c.length-j.right} answer${j.c.length-j.right>1?'s need':' needs'} another look`);const ws=lbuild(s).flatMap(x=>x.w||[]);if(ws.some(w=>!(s.w[w[0]]||'').trim()))left.push('a writing box is empty');
  const key=s.ran+JSON.stringify(s.w);if(left.length&&lwarn!==key){lwarn=key;const m=left.join(', and ');return say(m[0].toUpperCase()+m.slice(1)+'. Fix it, or press Submit again to turn it in as is.','no')}
@@ -800,6 +810,8 @@ const ready=(async()=>{
     const app=A.initializeApp(cfg),auth=U.getAuth(app),db=D.getFirestore(app),col=D.collection(db,'coasters');await auth.authStateReady();
     const slow=p=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n({code:'timeout'}),12000))]);
     return{user:()=>auth.currentUser,teacher:()=>{const u=auth.currentUser;return u&&!u.isAnonymous&&mails.includes(String(u.email).toLowerCase())?u:null},signOut:()=>U.signOut(auth),
+      putDraft:async(c,kind,d)=>{if(!auth.currentUser)await slow(U.signInAnonymously(auth));await slow(D.setDoc(D.doc(db,'drafts',c),{kind,data:JSON.stringify(d),sent:D.serverTimestamp()}))},
+      getDraft:async c=>{if(!auth.currentUser)await slow(U.signInAnonymously(auth));const s=await slow(D.getDoc(D.doc(db,'drafts',c)));return s.exists()?JSON.parse(s.data().data):null},
       send:async d=>{if(!auth.currentUser)await slow(U.signInAnonymously(auth));await slow(D.setDoc(D.doc(col,d.id),{team:d.team,period:d.period,data:JSON.stringify(d),sent:D.serverTimestamp()}))},
       signIn:async()=>{if(U.setPersistence)await U.setPersistence(auth,U.browserSessionPersistence);const g=new U.GoogleAuthProvider();g.setCustomParameters?.({prompt:'select_account'});return U.signInWithPopup(auth,g)},
       load:async()=>(await D.getDocs(col)).docs.map(s=>{const v=s.data();try{const d=JSON.parse(v.data);d.id=s.id;d.team=v.team;d.period=v.period;if(v.sent)d.at=v.sent.toMillis();return d}catch(e){return null}}).filter(anyValid),
@@ -834,7 +846,7 @@ const HOW={coaster:'<b>How the 20 points work:</b> track rules 9 (each join coun
 function nav(){const t=cur==='teacher';if(!t){if(only)cur=only;else if(!shows[cur])cur=KINDS.find(k=>shows[k])||''}
   KINDS.forEach(k=>{$(TAB[k]).hidden=!shows[k];$('sh-'+k).checked=shows[k]});$('nav').hidden=!!only&&!t;$('closed').hidden=t||!!cur;$('student').hidden=cur!=='coaster';$('trip').hidden=cur!=='trip';$('lab').hidden=!isLab(cur);$('teacher').hidden=!t;
   for(const k in TAB)$(TAB[k]).setAttribute('aria-pressed',cur===k);const h=HEAD[cur]||['Math projects',''];$('h1').textContent=h[0];$('subt').textContent=h[1];
-  if(cur==='coaster')draw();if(cur==='trip')drawMap();if(isLab(cur))lab(cur);else if(lrun&&!lrun.end)lstop()}
+  if(cur==='coaster')draw();if(cur==='trip')drawMap();if(isLab(cur))lab(cur);else if(lrun&&!lrun.end)lstop();saver()}
 function tab(k){cur=k;nav();if(k==='teacher')loadLive()}
 for(const k in TAB)$(TAB[k]).onclick=()=>tab(k);
 function setP(k){P=k;document.querySelectorAll('#proj button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));$('how').innerHTML=HOW[k];$('fp').value='';$('pmsg').textContent='';$('prmsg').textContent='';$('prbox').hidden=!isLab(k);if(isLab(k)){$('prth').innerHTML=Object.entries(LAB[k].themes).map(([v,n])=>`<option value="${v}">${n}</option>`).join('');$('prv').innerHTML=Object.entries(LAB[k].vers).map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}drawT()}
@@ -845,6 +857,33 @@ addEventListener('hashchange',route);
 function visReady(on,t,c){KINDS.forEach(k=>$('sh-'+k).disabled=!on);$('pers').disabled=$('persave').disabled=!on;$('vmsg').textContent=t;$('vmsg').className='msg '+(c||'')}
 ready.then(async FB=>{if(!FB)return visReady(false,'These switches turn on once Firebase is connected.');try{const v=await FB.shows();if(v){const was=JSON.stringify(shows);shows=pickShow(v);const c=cleanP(v.periods);if(c.length)pers=c;saveLocal();drawP();if(JSON.stringify(shows)!==was){if(cur==='teacher'||shows[cur]||only)KINDS.forEach(k=>{$(TAB[k]).hidden=!shows[k];$('sh-'+k).checked=shows[k]});else nav()}}}catch(e){console.log('Settings did not load',e&&e.code)}});
 KINDS.forEach(k=>$('sh-'+k).onchange=async e=>{const FB=await ready,v={...shows,[k]:e.target.checked};visReady(false,'Saving…');try{await FB.setShows({...v,periods:pers});shows=v;saveLocal();visReady(true,'Saved. Students see the change when they open or refresh the site.','ok')}catch(x){visReady(true,x&&x.code==='permission-denied'?'Firebase said no. Check that the labs rules were added.':'That didn’t save. Try again.','no')}nav()});
+/* ---------- finish later: a short code keeps a draft in the class database ---------- */
+const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',cfmt=c=>c.slice(0,4)+'-'+c.slice(4),hash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))|0;return h};
+const newCode=()=>[...crypto.getRandomValues(new Uint32Array(8))].map(v=>ABC[v%ABC.length]).join('');
+const dstate=k=>k==='coaster'?S:k==='trip'?R:L[k],dhash=k=>{const{tests,runs,first,ran,tested,...x}=dstate(k);return hash(JSON.stringify(x))};
+let SV={};try{SV=JSON.parse(localStorage.getItem('labs-saves'))||{}}catch(e){}const svkeep=()=>{try{localStorage.setItem('labs-saves',JSON.stringify(SV))}catch(e){}};let svask='',svbusy=false;
+const svsay=(t,c)=>{$('svmsg').textContent=t;$('svmsg').className='msg '+(c||'')};
+function saver(){const k=cur,on=KINDS.includes(k),v=SV[k];$('saver').hidden=!on;if(!on)return;$('svcode').hidden=!v;$('svlong').hidden=true;$('svform').hidden=true;$('svopen').setAttribute('aria-expanded','false');$('svsave').textContent=v?'Save again':'Save and get a code';svask='';if(v){$('svname').textContent=HEAD[k][0];$('svshow').textContent=cfmt(v.code)}svsay('');svnote()}
+/* Reminds students when the saved copy is behind. */
+function svnote(){const v=SV[cur];if(!v||svbusy||svask)return;const old=dhash(cur)!==v.h;if(old)svsay('You’ve made changes since your last save. Press Save again before you leave.','no');else if($('svmsg').textContent.startsWith('You’ve made'))svsay('')}
+const forget=k=>{delete SV[k];svkeep();if(cur===k)saver()};
+$('svsave').onclick=async()=>{const k=cur;if(svbusy)return;svbusy=true;$('svsave').disabled=true;svsay('Saving…');const FB=await ready,rev=newCode(),d={rev,s:dstate(k)},old=SV[k],h=dhash(k);let ok=false;
+  if(FB)try{if(old&&svask!=='save'+k){const c=await FB.getDraft(old.code);if(c&&c.rev!==old.rev){svask='save'+k;svsay('This code has newer work from another device. Use Open saved work to get it, or press Save again to replace it.','no');svbusy=false;$('svsave').disabled=false;return}}
+    const code=old?old.code:newCode();await FB.putDraft(code,k,d);SV[k]={code,rev,h};svkeep();ok=true}catch(e){console.log('Draft save failed',e&&e.code)}
+  svbusy=false;$('svsave').disabled=false;svask='';if(cur!==k)return;if(ok){saver();return svsay('Saved! Work you do after this isn’t saved to the code until you press Save again.','ok')}
+  $('svtext').value='DRAFT~'+enc({kind:k,...d}).slice(8);$('svlong').hidden=false;svsay('A short code isn’t available right now. Copy this long one and email it to yourself, or paste it in a Google Doc.','no')};
+$('svcopy').onclick=async()=>svsay(await copyText($('svtext'),$('svtext').value)?'Copied. Paste it somewhere you can open on the other device.':'It’s selected. Copy it with Ctrl+C or Cmd+C.','ok');
+$('svopen').onclick=()=>{const o=$('svform').hidden;$('svform').hidden=!o;$('svopen').setAttribute('aria-expanded',o);svask='';if(o)$('svin').focus()};
+const dvalid=(k,s)=>k==='coaster'?valid(s):k==='trip'?rvalid(s):lvalid(s)&&s.kind===k,isBlank=k=>{const s=dstate(k);if(k==='coaster')return!s.secs.some(x=>x.q.some(Boolean))&&!s.pitch;if(k==='trip')return!s.city.some(Boolean)&&!s.mile.some(Boolean);return!Object.values(s.a).some(a=>Object.values(a).some(Boolean))&&!Object.values(s.w).some(Boolean)};
+function putState(k,s){if(k==='coaster'){cancelAnimationFrame(raf);car=null;S={...fresh(),...s};keep();boot();$('tmsg').textContent=$('smsg').textContent='';$('codebox').hidden=true}else if(k==='trip'){stopRun();R={...rnew(),...s};rkeep();calKey='';rboot();$('go').textContent=$('go2').textContent='Start the road trip';$('rcheck').innerHTML='';rsay('gmsg','');rsay('rsmsg','');$('rcodebox').hidden=true}else{const n=lnew(k);L[k]={...n,...s,o:{...n.o,...s.o}};if(lk===k){lstop();$('lpick').innerHTML=''}try{localStorage.setItem(LKEY(k),JSON.stringify(L[k]))}catch(e){}}drawP()}
+$('svform').onsubmit=async e=>{e.preventDefault();if(svbusy)return;const raw=$('svin').value.trim(),lm=raw.replace(/\s+/g,'').match(/DRAFT~([\w-]+)~/),code=raw.toUpperCase().replace(/[^A-Z0-9]/g,'');let d=null,k;
+  if(!lm&&![...code].every(c=>ABC.includes(c))||!lm&&code.length!==8)return svsay('That code doesn’t look right. It has 8 letters and numbers, and never uses 0, 1, I, L or O.','no');
+  svbusy=true;svsay('Looking…');try{if(lm)d=dec(lm[1]);else{const FB=await ready;if(!FB)throw{code:'offline'};d=await FB.getDraft(code)}}catch(x){svbusy=false;return svsay(lm?'That code is missing some of its characters. Copy the whole thing again.':'Saved work couldn’t load. Check your connection and try again.','no')}
+  svbusy=false;if(!d)return svsay('No saved work has that code. Check each letter and number.','no');k=(d.s&&d.s.kind)||'coaster';if(!KINDS.includes(k)||!dvalid(k,d.s))return svsay('That saved work couldn’t be opened.','no');
+  if(k!==cur&&(only||!shows[k]))return svsay(`That code is for ${HEAD[k][0]}. Open that project first, then type it again.`,'no');
+  if(!isBlank(k)&&!(SV[k]&&SV[k].h===dhash(k))&&svask!=='open'+code+k){svask='open'+code+k;return svsay(`This replaces the ${HEAD[k][0]} work on this device. Press Open it again to go ahead.`,'no')}
+  svask='';putState(k,d.s);if(lm)delete SV[k];else SV[k]={code,rev:d.rev,h:dhash(k)};svkeep();$('svin').value='';cur=k;nav();svsay('Welcome back! Your work is here.','ok')};
+let svt=0;['input','click'].forEach(n=>document.querySelector('main').addEventListener(n,e=>{if(e.target.closest('#saver,#teacher,#nav'))return;clearTimeout(svt);svt=setTimeout(svnote,400)}));
 $('persave').onclick=async()=>{const raw=$('pers').value.split(/[,\n;]+/).map(x=>x.trim()).filter(Boolean),v=cleanP(raw),long=raw.find(x=>x.length>4);if(long)return visReady(true,`“${long}” is too long. Use up to 4 characters.`,'no');if(!v.length)return visReady(true,'Type at least one period first.','no');const FB=await ready;visReady(false,'Saving…');try{await FB.setShows({...shows,periods:v});pers=v;saveLocal();$('pers').value=v.join(', ');drawP();visReady(true,'Saved. Students see these periods when they open or refresh the site.','ok')}catch(x){visReady(true,x&&x.code==='permission-denied'?'Firebase said no. Check that the rules were published.':'That didn’t save. Try again.','no')}};
 const start=d=>{let s=d&&d.S;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(valid(s))S={...fresh(),...s};boot();let q=d&&d.R;if(!q)try{q=JSON.parse(localStorage.getItem(RKEY))}catch(e){}if(rvalid(q))R={...rnew(),...q};rboot();LK.forEach(k=>{let q=d&&d.L&&d.L[k];if(!q)try{q=JSON.parse(localStorage.getItem(LKEY(k)))}catch(e){}if(lvalid(q)&&q.kind===k){const n=lnew(k);L[k]={...n,...q,o:{...n.o,...q.o}}}});drawP();setP('coaster');route()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,R,L}));if(hot?.ready)hot.ready(start);else start(hot?.data);
