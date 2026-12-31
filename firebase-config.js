@@ -1,12 +1,12 @@
 // Replace the six PASTE lines with the values Firebase gives you.
 // Keep the quotation marks and the commas.
 export const firebaseConfig = {
-  apiKey: "PASTE",
-  authDomain: "PASTE",
-  projectId: "PASTE",
-  storageBucket: "PASTE",
-  messagingSenderId: "PASTE",
-  appId: "PASTE"
+  apiKey: "AIzaSyCv4R6mEpLrPcPD5cKAy9qWv5K1RFm2s9Y",
+  authDomain: "math-projects-4eccf.firebaseapp.com",
+  projectId: "math-projects-4eccf",
+  storageBucket: "math-projects-4eccf.firebasestorage.app",
+  messagingSenderId: "647669687042",
+  appId: "1:647669687042:web:b0b3f715de7373ef7a581b"
 };
 
 // Only this Google account can open the Teacher tab.
